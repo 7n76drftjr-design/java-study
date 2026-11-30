@@ -22,3 +22,23 @@
   .lesson-body p,.lesson-body li{font-size:14px}
   .takeaway p{font-size:13px}
 }
+
+/* Further readability improvements */
+.hero-copy>p{font-size:16px}
+.lesson-card p{font-size:14px;line-height:1.85}
+.section-heading p{font-size:14px;line-height:1.85}
+.goal-card p{font-size:13px;line-height:1.9}
+.road-step p{font-size:14px;line-height:1.85}
+.modal-lead{font-size:17px;line-height:2}
+.lesson-body p,.lesson-body li{font-size:17px;line-height:2}
+.takeaway p{font-size:16px;line-height:1.9}
+@media(max-width:650px){
+  .hero-copy>p{font-size:14px}
+  .lesson-card p{font-size:12px;line-height:1.8}
+  .section-heading p{font-size:13px}
+  .goal-card p{font-size:12px}
+  .road-step p{font-size:12px}
+  .modal-lead{font-size:16px}
+  .lesson-body p,.lesson-body li{font-size:16px;line-height:2}
+  .takeaway p{font-size:15px}
+}
