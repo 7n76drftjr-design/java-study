@@ -39,6 +39,23 @@ const lessons = [
     ],
     takeaway:"例外は異常を伝える仕組み。発生させる場所・受け取る場所・HTTPエラーに変換する場所を整理し、握りつぶさず適切に扱う。"
   }
+,
+  {
+    day:"DAY 04", title:"コレクション（List・Set・Map）", category:"Java基礎", time:"15分",
+    summary:"複数データを扱う基本。List・Set・Mapの違い、Generics、Spring APIでの使い分けを理解する。",
+    keywords:"Collection List Set Map ArrayList HashSet HashMap Generics Spring API DTO",
+    sections:[
+      {h:"1. コレクションとは",p:"コレクションは、複数のデータをまとめて扱うための仕組みです。ユーザー一覧や商品一覧など、WebアプリではDBから取得した複数件のデータを扱う場面で頻繁に使います。"},
+      {h:"2. List・Set・Mapの違い",p:"Listは順序を保って要素を管理し、重複も許可します。Setは重複を許可しません。Mapはキーと値をペアで管理し、キーを指定して値を取り出します。"},
+      {h:"3. コードで比較する",p:"用途に応じてコレクションを選びます。Listは一覧、Setは重複排除、Mapはキーによる検索に向いています。",code:"List<String> names = new ArrayList<>();\nnames.add(\"田中\");\nnames.add(\"佐藤\");\n\nSet<String> uniqueNames = new HashSet<>();\nuniqueNames.add(\"田中\");\nuniqueNames.add(\"田中\"); // 重複は追加されない\n\nMap<Integer, String> users = new HashMap<>();\nusers.put(1, \"田中\");\nString name = users.get(1); // 田中"},
+      {h:"4. Genericsとの関係",p:"List<String>のように型を指定する仕組みがGenericsです。格納できる型をコンパイル時にチェックでき、取り出すときの型変換も基本的に不要になります。Map<Integer, User>なら、Integerをキー、Userを値として扱います。",code:"List<String> names = new ArrayList<>();\nnames.add(\"田中\");\n// names.add(100); // コンパイルエラー"},
+      {h:"5. 実務での使い分け",p:"SpringのServiceでDB検索結果を一覧として受け取るならList<UserDto>、IDから商品を何度も引くならMap<Integer, Product>が候補です。重複した権限コードを除きたい場合などはSet<String>が便利です。"},
+      {h:"6. Spring APIとの関係",p:"ControllerがList<UserDto>を返すと、Springは通常JSON配列に変換してレスポンスを返します。Javaのコレクションは、DBの検索結果を加工してAPIレスポンスにするまでの橋渡しとして使われます。",code:"@GetMapping(\"/users\")\npublic List<UserDto> getUsers() {\n    return userService.findAll();\n}"},
+      {h:"よくある勘違い・注意点",p:"HashSetやHashMapは要素の順序を保証しません。HashMapでは同じキーにputすると値が上書きされます。また、HashSetで独自クラスの重複を正しく判定するにはequals()とhashCode()の実装が重要です。List.of()で作ったリストは変更できません。"}
+    ],
+    quiz:{question:"ユーザーIDをキーにして、対応するユーザー情報をすばやく取り出したい。最も適したコレクションは？",choices:["ArrayList","HashSet","HashMap"],answer:"HashMap",explanation:"HashMapはキーと値をペアで管理するため、ユーザーIDをキーにしてユーザー情報を取得する用途に適しています。"},
+    takeaway:"Listは順番のある一覧、Setは重複排除、Mapはキーと値の対応。データをどう使いたいかで選択する。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
@@ -73,7 +90,7 @@ function openLesson(index){
   modalContent.innerHTML = `<div class="modal-kicker">${item.day} / ${item.category} / ${item.time}</div>
     <h2 id="modal-title">${item.title}</h2><p class="modal-lead">${item.summary}</p>
     <div class="lesson-body">${item.sections.map(s => `<section><h3>${s.h}</h3><p>${s.p}</p>${s.code ? `<pre><code>${escapeHtml(s.code)}</code></pre>` : ""}</section>`).join("")}
-    <div class="takeaway"><b>KEY TAKEAWAY</b><p>${item.takeaway}</p></div></div>`;
+    <div class="takeaway"><b>KEY TAKEAWAY</b><p>${item.takeaway}</p></div>${item.quiz ? `<section class="quiz-box"><h3>理解確認ミニ問題</h3><p>${item.quiz.question}</p><ul>${item.quiz.choices.map(choice => `<li>${choice}</li>`).join("")}</ul><details><summary>解答を見る</summary><p><strong>${item.quiz.answer}</strong> — ${item.quiz.explanation}</p></details></section>` : ""}</div>`;
   modal.hidden = false;
   document.body.style.overflow = "hidden";
   document.getElementById("modal-close").focus();
