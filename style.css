@@ -42,3 +42,12 @@
   .lesson-body p,.lesson-body li{font-size:16px;line-height:2}
   .takeaway p{font-size:15px}
 }
+
+/* Mini quiz */
+.quiz-box{margin-top:28px;padding:18px 20px;border:1px solid #35496b;border-radius:10px;background:#14223a}
+.quiz-box h3{margin-top:0;color:#b8c9ff}
+.quiz-box ul{padding-left:22px}
+.quiz-box li{margin:5px 0}
+.quiz-box details{margin-top:12px;padding-top:12px;border-top:1px solid #30415e}
+.quiz-box summary{cursor:pointer;color:#9fb5ff;font-size:14px;font-weight:600}
+.quiz-box details p{margin-bottom:0}
