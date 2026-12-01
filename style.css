@@ -51,3 +51,89 @@
 .quiz-box details{margin-top:12px;padding-top:12px;border-top:1px solid #30415e}
 .quiz-box summary{cursor:pointer;color:#9fb5ff;font-size:14px;font-weight:600}
 .quiz-box details p{margin-bottom:0}
+
+
+/* Light mode */
+:root{
+  color-scheme:light;
+  --bg:#f4f6fb;
+  --panel:#ffffff;
+  --panel2:#f8faff;
+  --line:#dce3ef;
+  --muted:#64748b;
+  --text:#172033;
+  --blue:#4169d8;
+  --cyan:#168b86;
+  --purple:#7652c8;
+}
+body{background:var(--bg);color:var(--text)}
+.sidebar{background:#fff;border-color:#e2e8f0}
+.brand small{color:#718096}
+.side-label,.eyebrow{color:#64748b}
+.nav-item{color:#526078}
+.nav-item:hover,.nav-item.active{background:#edf2ff;color:#263b70}
+.nav-item.active{box-shadow:inset 2px 0 #5275dc}
+.goal-card{background:linear-gradient(145deg,#f0f4ff,#f8faff);border-color:#dce5f5}
+.goal-card p{color:#596982}
+.sidebar-foot{color:#8491a5}
+.topbar{border-color:#e2e8f0}
+.breadcrumb{color:#718096}
+.breadcrumb b{color:#334155}
+.topbar-right{color:#64748b}
+.avatar{background:#e8edfb;color:#405a9e}
+.hero{border-color:#d9e2f2;background:radial-gradient(ellipse at 78% 45%,#e1eaff 0%,#edf2ff 40%,#f8faff 78%)}
+.hero h1 span{color:#4169d8}
+.hero-copy>p{color:#52627a}
+.primary-link{background:#456bd6;color:#fff}
+.java-symbol{filter:drop-shadow(0 12px 20px #64748b33)}
+.orbit{border-color:#7894d966}
+.orbit-two{border-color:#7894d944}
+.hero-grid{background-image:linear-gradient(#7894d91a 1px,transparent 1px),linear-gradient(90deg,#7894d91a 1px,transparent 1px)}
+.float-tag{background:#fff;border-color:#d3def1;color:#52627a}
+.float-tag b{color:#4169d8}
+.stat-card{background:#fff;border-color:#e0e6f0}
+.stat-label{color:#64748b}
+.stat-value small{color:#8491a5}
+.stat-note{color:#718096}
+.phase-value{color:#4169d8}
+.section-heading p{color:#64748b}
+.search-wrap{border-color:#d8e0ec;background:#fff;color:#64748b}
+.search-wrap input{color:#172033}
+.search-wrap input::placeholder{color:#94a3b8}
+.filter-chip{border-color:#d8e0ec;background:#fff;color:#526078}
+.filter-chip.active{background:#eaf0ff;border-color:#aabce9;color:#304b98}
+.filter-chip span{color:#4169d8}
+.lesson-card{background:#fff;border-color:#e0e6f0}
+.lesson-card:hover{border-color:#9aafe3;background:#f8faff}
+.lesson-number{background:#edf2ff;color:#4169d8}
+.lesson-day{color:#718096}
+.lesson-tag{color:#167b75;background:#e5f5f2}
+.lesson-card p{color:#64748b}
+.lesson-arrow{color:#7188c2}
+.empty-state{color:#64748b}
+.roadmap{border-color:#e0e6f0;background:#fff}
+.road-step{border-color:#edf0f5}
+.step-number{color:#8491a5}
+.road-step p{color:#64748b}
+.step-state{color:#8491a5}
+.road-step.current .step-number,.road-step.current b,.road-step.current .step-state{color:#4169d8}
+.footer{border-color:#e2e8f0;color:#8491a5}
+.modal-backdrop{background:#1e293bb3}
+.lesson-modal{background:#fff;border-color:#d8e0ec;box-shadow:0 25px 80px #1e293b33}
+.modal-close{color:#64748b}
+.modal-kicker{color:#4169d8}
+.modal-lead{color:#526078}
+.lesson-body h3{color:#304b98}
+.lesson-body p,.lesson-body li{color:#334155}
+.lesson-body pre{background:#f1f5f9;border-color:#dce3ed;color:#16635f}
+.lesson-body code{color:#176b65;background:#e8f3f2}
+.lesson-body pre code{background:none}
+.takeaway{border-left-color:#5275dc;background:#edf2ff}
+.takeaway b{color:#304b98}
+.quiz-box{background:#f7f9ff;border-color:#d8e2f5}
+.quiz-box h3{color:#304b98}
+.quiz-box details{border-color:#e0e7f2}
+.quiz-box summary{color:#4169d8}
+@media(max-width:650px){
+  .sidebar{background:#fff;border-bottom-color:#e2e8f0}
+}
