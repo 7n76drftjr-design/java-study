@@ -135,6 +135,23 @@ const lessons = [
     quiz:{question:"Springで特定の例外をHTTP 404に変換する際に使える仕組みは？",choices:["@RestControllerAdviceと@ExceptionHandler","@Autowiredだけ","@ComponentScanだけ"],answer:"@RestControllerAdviceと@ExceptionHandler",explanation:"ControllerAdviceで横断的な例外処理を定義し、ExceptionHandlerで対象例外を指定できます。"},
     takeaway:"throwは例外の発生、throwsは宣言。独自例外で業務エラーを表し、SpringではControllerAdviceでHTTPレスポンスへ変換する。"
   }
+  ,
+  {
+    day:"DAY 13", title:"Bean ValidationでAPI入力値を検証する", category:"実務・Spring", time:"15分",
+    summary:"@NotNull・@NotBlank・@Size・@Validを理解し、不正なリクエストをControllerの入口で検出する。",
+    keywords:"Bean Validation Jakarta Validation @Valid @Validated NotNull NotBlank NotEmpty Size Pattern Min Max ConstraintViolation MethodArgumentNotValidException REST API DTO",
+    sections:[
+      {h:"1. なぜ入力値の検証が必要？",p:"APIには画面以外からもリクエストが届きます。必須項目が空、文字数が上限超過、メール形式が不正といった入力をそのままServiceやDBへ渡すと、予期しないエラーや不正データにつながります。サーバー側で必ず検証します。"},
+      {h:"2. DTOに制約を定義する",p:"Bean Validationでは、DTOのフィールドにアノテーションを付けて制約を宣言します。@NotNullはnull禁止、@NotBlankはnull・空文字・空白だけの文字列を禁止、@Sizeは長さや要素数の範囲を指定します。",code:"public class CreateUserRequest {\n    @NotBlank\n    @Size(max = 40)\n    private String name;\n\n    @NotBlank\n    @Email\n    private String email;\n}" },
+      {h:"3. @NotNull・@NotEmpty・@NotBlankの違い",p:"@NotNullはnullでなければ通ります。空文字「」や空白だけの文字列も通ります。@NotEmptyはnullと空を禁止しますが、空白だけの文字列は通ります。@NotBlankは文字列がnull・空・空白だけの場合を禁止します。文字列の必須入力には@NotBlankがよく使われます。"},
+      {h:"4. Controllerで@Validを使う",p:"リクエストDTOを受け取る引数に@Validを付けると、Controllerの処理に入る前に制約が検証されます。違反があれば通常MethodArgumentNotValidExceptionが発生し、正常な入力だけを後続処理へ渡せます。",code:"@PostMapping(\"/users\")\npublic UserDto create(\n        @Valid @RequestBody CreateUserRequest request) {\n    return userService.create(request);\n}"},
+      {h:"5. 数値・形式・範囲を検証する",p:"@Min・@Maxは数値の範囲、@Patternは正規表現による形式、@Emailはメールアドレス形式を検証します。例えば申込人数を1〜5人に制限するなら、DTOに@Min(1)と@Max(5)を指定できます。",code:"public class ApplicationRequest {\n    @NotNull\n    @Min(1)\n    @Max(5)\n    private Integer applicantCount;\n\n    @Pattern(regexp = \"[0-9]{10,11}\")\n    private String phoneNumber;\n}"},
+      {h:"6. エラーをAPIレスポンスにする",p:"入力エラーは利用者が修正できるよう、どの項目がなぜ不正なのかを返すと親切です。@RestControllerAdviceでMethodArgumentNotValidExceptionを処理し、HTTP 400と項目別エラーを返す設計がよく使われます。内部のスタックトレースや機密情報はレスポンスに含めません。",code:"@RestControllerAdvice\npublic class ValidationHandler {\n    @ExceptionHandler(MethodArgumentNotValidException.class)\n    public ResponseEntity<Map<String, String>> handle(\n            MethodArgumentNotValidException e) {\n        Map<String, String> errors = new HashMap<>();\n        e.getBindingResult().getFieldErrors().forEach(error ->\n            errors.put(error.getField(), error.getDefaultMessage()));\n        return ResponseEntity.badRequest().body(errors);\n    }\n}"},
+      {h:"よくある勘違い・注意点",p:"フロントエンドの入力チェックだけでは不十分です。APIは直接呼び出せるため、サーバー側でも検証します。また@NotNullは空文字を禁止しません。制約アノテーションを使うには、利用するSpring Bootの構成に応じてValidation実装（例：spring-boot-starter-validation）が必要です。業務ルールが複雑な場合は、形式チェックと業務上の可否判定を分け、Service側でも検証します。"}
+    ],
+    quiz:{question:"文字列のnull・空文字・空白だけの入力をすべて禁止したい場合、最も適切な制約は？",choices:["@NotNull","@NotEmpty","@NotBlank"],answer:"@NotBlank",explanation:"@NotBlankは文字列がnull、空、空白だけの場合を不正とします。"},
+    takeaway:"Bean ValidationはDTOに入力制約を宣言し、@ValidでController入口で検証する。画面側だけに頼らず、API側で不正入力を防ぎ、HTTP 400で分かりやすく返す。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
