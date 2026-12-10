@@ -151,6 +151,43 @@ const lessons = [
     ],
     quiz:{question:"文字列のnull・空文字・空白だけの入力をすべて禁止したい場合、最も適切な制約は？",choices:["@NotNull","@NotEmpty","@NotBlank"],answer:"@NotBlank",explanation:"@NotBlankは文字列がnull、空、空白だけの場合を不正とします。"},
     takeaway:"Bean ValidationはDTOに入力制約を宣言し、@ValidでController入口で検証する。画面側だけに頼らず、API側で不正入力を防ぎ、HTTP 400で分かりやすく返す。"
+  },
+  {
+    day:"DAY 14", title:"equals()・hashCode()とHashMapの仕組み", category:"Java応用", time:"15分",
+    summary:"オブジェクトの同一性と等価性を区別し、HashMapがキーを検索する仕組みと実装ルールを理解する。",
+    keywords:"equals hashCode Object HashMap コレクション キー 同一性 等価性 bucket ハッシュ衝突",
+    sections:[
+      {h:"1. 同じオブジェクト？同じ内容？",p:"Javaの==は、プリミティブ型では値を比較し、参照型では同じオブジェクトを指しているかを比較します。一方equals()は、クラスが定義した「等しい」の基準で比較します。例えば別々にnewしたStringでも、文字列の内容が同じならequals()はtrueになります。"},
+      {h:"2. equals()をオーバーライドする",p:"業務上、ユーザーIDが同じなら同じユーザーとして扱いたい場合があります。そのような「値としての等しさ」を表現するためにequals()を実装します。",code:"public class UserKey {
+    private final String userId;
+
+    public UserKey(String userId) {
+        this.userId = userId;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof UserKey)) return false;
+        UserKey other = (UserKey) obj;
+        return Objects.equals(userId, other.userId);
+    }
+}"},
+      {h:"3. hashCode()は何のため？",p:"hashCode()はオブジェクトから検索用の整数値を返します。HashMapはまずハッシュ値を使って候補の格納場所（バケット）を絞り、その後equals()でキーが本当に一致するか確認します。ハッシュ値だけで同一性を決めるわけではありません。"},
+      {h:"4. equals()とhashCode()の重要ルール",p:"equals()でtrueになる2つのオブジェクトは、必ず同じhashCode()を返さなければなりません。逆にhashCode()が同じでもequals()がtrueとは限りません。異なるキーが同じハッシュ値になることをハッシュ衝突と呼びます。",code:"@Override
+public int hashCode() {
+    return Objects.hash(userId);
+}"},
+      {h:"5. HashMapで何が起きる？",p:"map.put(key, value)ではキーのhashCode()を使って格納先を決め、同じ場所に候補があればequals()で既存キーと比較します。get(key)でも同様に候補を絞ってからequals()で探します。そのためequals()だけ、またはhashCode()だけを独自実装すると、検索や重複判定が期待どおりに動かないことがあります。"},
+      {h:"6. Webアプリでの利用場面",p:"例えば申込番号をキーにして処理結果をMapに保持したり、ユーザーIDをキーにして一時的な情報を管理したりする場面です。キーに使うオブジェクトの比較ルールが正しくないと、同じIDのつもりなのにget()で値を取得できない、Mapに重複登録される、といった不具合につながります。"},
+      {h:"よくある勘違い・注意点",p:"Stringの==比較は内容比較ではありません。hashCode()が同じなら同じオブジェクト、という理解も誤りです。またHashMapのキーに使うフィールドを登録後に変更すると、ハッシュ値が変わり、格納済みの値を検索できなくなる可能性があります。キーにするクラスは不変（immutable）にするのが安全です。Java 17以降ならrecordも値ベースのequals()・hashCode()を自動生成します。",code:"Map<UserKey, String> map = new HashMap<>();
+map.put(new UserKey("U001"), "申込中");
+
+String status = map.get(new UserKey("U001"));
+// equals()とhashCode()が正しければ「申込中」を取得できる"}
+    ],
+    quiz:{question:"equals()がtrueになる2つのオブジェクトについて、必ず満たす必要がある条件は？",choices:["A：hashCode()も必ず同じ","B：hashCode()は必ず異なる","C：同じメモリアドレスである"],answer:"A：hashCode()も必ず同じ",explanation:"HashMapなどのハッシュベースのコレクションが正しく動作するための契約です。ハッシュ値が同じでもequals()がfalseの場合はあります。"},
+    takeaway:"equals()は値として等しいかを判定し、hashCode()はハッシュ検索の手がかりを返す。equals()がtrueならhashCode()も同じにし、Mapのキーは変更しない設計にする。"
   }
 ];
 
