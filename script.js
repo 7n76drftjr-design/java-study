@@ -194,6 +194,25 @@ const lessons = [
     ],
     "takeaway": "equals()は値として等しいかを判定し、hashCode()はハッシュ検索の手がかりを返す。equals()がtrueならhashCode()も同じにし、Mapのキーは変更しない設計にする。"
   }
+  ,
+  {
+    day:"DAY 15", title:"Generics（ジェネリクス）の仕組み", category:"Java応用", time:"15分",
+    date:"2026-12-12",
+    summary:"型パラメータで扱うデータ型を安全に指定する仕組みを理解し、List<T>・型安全性・型消去を学ぶ。",
+    keywords:"Generics ジェネリクス 型パラメータ List<T> ArrayList 型安全性 コンパイル 型消去 bounded type parameter",
+    sections:[
+      {h:"学習履歴：2026年12月12日",p:"DAY 15。今回のテーマはGenericsです。コレクションを使うときに頻繁に登場する型パラメータを、仕組みから理解します。"},
+      {h:"1. Genericsがないと何が困る？",p:"古いJavaのコレクションでは、要素をObjectとして扱うことがありました。Objectはあらゆる参照型の親なので何でも入れられますが、取り出すたびにキャストが必要で、間違った型を入れてもコンパイル時に気づきにくい問題がありました。Genericsは、クラスやメソッドが扱う型を利用時に指定する仕組みです。"},
+      {h:"2. List<String>の意味",p:"List<String>は「String型の要素を扱うList」という意味です。型を指定すると、異なる型を追加しようとした時点でコンパイルエラーになります。取り出した値もStringとして扱えるため、キャストが不要です。",code:"List<String> names = new ArrayList<>();\nnames.add(\"Taro\");\nnames.add(\"Hanako\");\n// names.add(100); // コンパイルエラー\n\nString first = names.get(0); // キャスト不要"},
+      {h:"3. 型パラメータTとは？",p:"List<T>のTは型パラメータです。実際に使うときにStringやIntegerなどの具体的な型を指定します。Tという文字自体に特別な意味はなく、E（Element）、K（Key）、V（Value）、R（Result）なども慣例的に使われます。",code:"public class Box<T> {\n    private T value;\n    public void set(T value) { this.value = value; }\n    public T get() { return value; }\n}\n\nBox<String> box = new Box<>();\nbox.set(\"申込データ\");\nString value = box.get();"},
+      {h:"4. メソッドにもGenericsを使える",p:"クラス全体ではなく、メソッド単位で型パラメータを宣言できます。戻り値や引数の型を関連付けられるため、共通処理を型安全に再利用できます。",code:"public static <T> T first(List<T> list) {\n    return list.get(0);\n}\n\nString name = first(List.of(\"A\", \"B\"));\nInteger number = first(List.of(10, 20));"},
+      {h:"5. 実務：APIレスポンスの共通化",p:"SpringのAPIでは、データ本体をTで表す共通レスポンスクラスを作る設計があります。ユーザーAPIならApiResponse<UserDto>、申込APIならApiResponse<ApplicationDto>のように使い分けられます。レスポンスの枠組みを共通化しながら、中身の型を保てます。",code:"public class ApiResponse<T> {\n    private T data;\n    private String message;\n    public ApiResponse(T data, String message) {\n        this.data = data;\n        this.message = message;\n    }\n}\n\nApiResponse<UserDto> response =\n    new ApiResponse<>(userDto, \"取得成功\");"},
+      {h:"6. 型の範囲を制限する：境界型",p:"Tにどんな型でも指定できると困る場合、extendsで型の範囲を制限できます。例えばNumberを継承した型だけを受け付ければ、数値として扱えることが保証されます。",code:"public static <T extends Number> double toDouble(T value) {\n    return value.doubleValue();\n}\n\ndouble result = toDouble(100);"},
+      {h:"7. よくある勘違い・注意点",p:"Genericsは実行時に型を自由に判定する仕組みではありません。Javaでは型消去（Type Erasure）により、Genericsの型情報の多くはコンパイル後の実行時には消去されます。そのためnew T()や、実行時にList<String>かList<Integer>かを通常のinstanceofで判定することはできません。またプリミティブ型のintなどは型引数にできず、Integerなどのラッパークラスを使います。"}
+    ],
+    quiz:{question:"List<String>にIntegerの値を追加しようとすると、通常どうなる？",choices:["実行時まで問題なく追加できる","コンパイルエラーになる","自動的にStringへ変換される"],answer:"コンパイルエラーになる",explanation:"Genericsによって要素の型がコンパイル時に検査されるため、String以外を追加できません。"},
+    takeaway:"Genericsは型をパラメータ化し、共通処理の再利用とコンパイル時の型安全性を両立する。List<String>のように具体的な型を指定し、実行時には型消去される点も押さえる。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
