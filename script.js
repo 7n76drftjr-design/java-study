@@ -212,6 +212,24 @@ const lessons = [
     ],
     quiz:{question:"List<String>にIntegerの値を追加しようとすると、通常どうなる？",choices:["実行時まで問題なく追加できる","コンパイルエラーになる","自動的にStringへ変換される"],answer:"コンパイルエラーになる",explanation:"Genericsによって要素の型がコンパイル時に検査されるため、String以外を追加できません。"},
     takeaway:"Genericsは型をパラメータ化し、共通処理の再利用とコンパイル時の型安全性を両立する。List<String>のように具体的な型を指定し、実行時には型消去される点も押さえる。"
+  },
+
+  {
+    day:"DAY 16", title:"Genericsのワイルドカード（? extends・? super）", category:"Java応用", time:"15分",
+    date:"2026-12-13",
+    summary:"List<Integer>をList<Number>として扱えない理由と、? extends・? superによる安全なデータ受け渡しを理解する。",
+    keywords:"Generics ジェネリクス ワイルドカード wildcard extends super PECS 共変 反変 List Number Integer コレクション",
+    sections:[
+      {h:"学習履歴：2026年12月13日",p:"DAY 16。前回のGenericsの続きとして、型の範囲を柔軟に表現するワイルドカードを学びます。"},
+      {h:"1. なぜList<Integer>をList<Number>に代入できない？",p:"IntegerはNumberのサブクラスですが、List<Integer>はList<Number>のサブクラスではありません。もし代入できると、Integer専用のリストにDoubleを追加できてしまい、型安全性が壊れます。この性質をジェネリクスの不変性と呼びます。",code:"List<Integer> integers = new ArrayList<>();\n// List<Number> numbers = integers; // コンパイルエラー"},
+      {h:"2. ? extends：読み取り側に向く",p:"List<? extends Number>は「Number、またはNumberのサブクラスを要素に持つList」を受け取れます。List<Integer>もList<Double>も渡せます。取り出した値はNumberとして扱えます。一方、どの具体的なサブタイプのListか分からないため、null以外の値を安全に追加できません。",code:"static double total(List<? extends Number> values) {\n    double sum = 0;\n    for (Number value : values) {\n        sum += value.doubleValue();\n    }\n    return sum;\n}\n\nList<Integer> scores = List.of(80, 90);\ndouble result = total(scores);"},
+      {h:"3. ? super：書き込み側に向く",p:"List<? super Integer>は「Integer、またはIntegerの親型を要素に持つList」を受け取れます。List<Integer>、List<Number>、List<Object>にIntegerを追加できます。ただし取り出した値はIntegerとは限らず、Objectとして扱います。",code:"static void addScores(List<? super Integer> target) {\n    target.add(80);\n    target.add(90);\n}\n\nList<Number> values = new ArrayList<>();\naddScores(values);"},
+      {h:"4. 覚え方：PECS",p:"PECSはProducer Extends, Consumer Superの略です。値を取り出して利用する側（Producer）ならextends、値を受け取って追加する側（Consumer）ならsuperを選ぶ、という目安です。両方の役割が必要なら、ワイルドカードを使わず型パラメータ<T>で表す設計も検討します。"},
+      {h:"5. 実務での利用場面",p:"共通の集計メソッドがList<Integer>やList<Double>を受け取りたいなら、List<? extends Number>にすると呼び出し側の自由度が上がります。反対に、共通処理がIntegerの値をコレクションへ追加するならList<? super Integer>が候補です。APIのDTO一覧を共通処理へ渡す場合も、親インターフェースや基底クラスとの関係を整理して型を設計します。"},
+      {h:"6. よくある勘違い・注意点",p:"extendsは継承の向きが上限、superは下限を表します。? extends NumberからIntegerを追加できるわけではありません。また、ワイルドカードは型安全性を保ったまま受け入れ可能な型の範囲を広げる仕組みで、型チェックを無効にするものではありません。"}
+    ],
+    quiz:{question:"List<Integer>から数値を取り出して合計したい。引数の型として最も適切なのは？",choices:["List<? extends Number>","List<? super Number>","List<Number>"],answer:"List<? extends Number>",explanation:"数値を取り出してNumberとして利用するProducer側なので、? extends Numberが適しています。"},
+    takeaway:"? extends TはT系の値を安全に読み取る側、? super TはTを追加する側に向く。PECS（Producer Extends, Consumer Super）を設計の目安にする。"
   }
 ];
 
