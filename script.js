@@ -231,6 +231,25 @@ const lessons = [
     quiz:{question:"List<Integer>から数値を取り出して合計したい。引数の型として最も適切なのは？",choices:["List<? extends Number>","List<? super Number>","List<Number>"],answer:"List<? extends Number>",explanation:"数値を取り出してNumberとして利用するProducer側なので、? extends Numberが適しています。"},
     takeaway:"? extends TはT系の値を安全に読み取る側、? super TはTを追加する側に向く。PECS（Producer Extends, Consumer Super）を設計の目安にする。"
   }
+,
+  {
+    day:"DAY 17", title:"Stream APIの仕組み：遅延評価と処理パイプライン", category:"Java応用", time:"15分",
+    date:"2026-12-14",
+    summary:"Streamの中間操作・終端操作、遅延評価、1件ずつ処理が流れる仕組みと、実務での使いどころを理解する。",
+    keywords:"Stream ストリーム 遅延評価 lazy evaluation filter map forEach collect toList pipeline 中間操作 終端操作 Java API",
+    sections:[
+      {h:"学習履歴：2026年12月14日",p:"DAY 17。前回のStream入門を踏まえ、Streamがいつ・どのような順番で処理を実行するのかを深掘りします。"},
+      {h:"1. Streamはデータそのものではなく処理の流れ",p:"Listはデータを保持しますが、Streamはデータをどう処理するかを表す仕組みです。stream()で処理の流れを作り、filterやmapで加工方法をつなぎ、最後にtoListやcountなどで結果を確定します。Streamを作っただけでは、通常まだ要素の処理は始まりません。",code:"List<String> names = List.of(\"田中\", \"佐藤\", \"鈴木\");\n\nStream<String> stream = names.stream()\n    .filter(name -> name.length() == 2);"},
+      {h:"2. 中間操作と終端操作",p:"filter・map・sortedなどは中間操作で、別のStreamを返します。toList・count・forEach・collectなどは終端操作で、処理を実行して結果を確定します。終端操作がないStreamは、基本的に実際のデータ処理をしません。",code:"List<String> result = names.stream()\n    .filter(name -> name.startsWith(\"佐\")) // 中間操作\n    .map(String::toUpperCase)                // 中間操作\n    .toList();                               // 終端操作"},
+      {h:"3. 遅延評価：終端操作まで実行を待つ",p:"Streamの中間操作は遅延評価されます。パイプラインを組み立てている段階では処理せず、終端操作が呼ばれたタイミングで必要な分だけ実行します。これにより、limitなどと組み合わせて不要な要素の処理を避けられます。",code:"long count = names.stream()\n    .filter(name -> {\n        System.out.println(\"検査: \" + name);\n        return name.length() == 2;\n    })\n    .count(); // ここで初めてfilterが実行される"},
+      {h:"4. 要素ごとにパイプラインを流れる",p:"Streamは、必ずしも全件にfilterを実行してから全件にmapを実行する、という単純な段階処理ではありません。多くのパイプラインでは、1要素をfilterに通し、通過した要素を続けてmapへ流します。途中で条件に合わなければ、その要素の後続処理は行われません。",code:"List<String> result = names.stream()\n    .filter(name -> {\n        System.out.println(\"filter: \" + name);\n        return name.startsWith(\"田\");\n    })\n    .map(name -> {\n        System.out.println(\"map: \" + name);\n        return name + \"さん\";\n    })\n    .toList();"},
+      {h:"5. 実務：APIの検索結果を加工する",p:"Repositoryから取得した申込一覧を、状態で絞り込み、レスポンスDTOへ変換する処理などで使います。ただし、DBで条件検索やページングができるなら、全件取得後にJavaのStreamで絞るより、SQLやRepository側で絞り込む方が効率的な場合があります。",code:"List<ApplicationDto> response = applications.stream()\n    .filter(app -> app.getStatus() == Status.ACTIVE)\n    .map(app -> new ApplicationDto(\n        app.getId(), app.getApplicantName()))\n    .toList();"},
+      {h:"6. よくある勘違い・注意点",p:"Streamを使えば必ず高速になるわけではありません。Streamは通常、一度終端操作を行うと再利用できません。また、ラムダ内で外部変数や共有オブジェクトを変更する副作用は、処理の追跡を難しくします。並列Streamも常に速いわけではなく、処理量・スレッド安全性・実行環境を考慮して選びます。"}
+    ],
+    quiz:{question:"filter()やmap()を呼び出しただけで、通常その場で全要素の処理は実行される？",choices:["実行される","終端操作が呼ばれるまで実行されない","Streamを作った時点で実行済み"],answer:"終端操作が呼ばれるまで実行されない",explanation:"filterやmapは中間操作で遅延評価されます。toListやcountなどの終端操作で処理が実行されます。"},
+    takeaway:"Streamはデータではなく処理パイプライン。中間操作で処理を組み立て、終端操作で実行する。遅延評価と副作用への注意を理解すると、実務のStreamコードを正確に読める。"
+  }
+
 ];
 
 const list = document.getElementById("lesson-list");
