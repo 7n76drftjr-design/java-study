@@ -249,7 +249,23 @@ const lessons = [
     quiz:{question:"filter()やmap()を呼び出しただけで、通常その場で全要素の処理は実行される？",choices:["実行される","終端操作が呼ばれるまで実行されない","Streamを作った時点で実行済み"],answer:"終端操作が呼ばれるまで実行されない",explanation:"filterやmapは中間操作で遅延評価されます。toListやcountなどの終端操作で処理が実行されます。"},
     takeaway:"Streamはデータではなく処理パイプライン。中間操作で処理を組み立て、終端操作で実行する。遅延評価と副作用への注意を理解すると、実務のStreamコードを正確に読める。"
   }
-
+,
+  {
+    day:"DAY 18", date:"2026-12-15", title:"Optionalの実務的な使い方", category:"Java応用", time:"15分",
+    summary:"nullを安全に扱うOptional。orElseとorElseGet、map・flatMap、Spring Repositoryでの使い方を理解する。",
+    keywords:"Optional null NullPointerException orElse orElseGet orElseThrow map flatMap Spring Data JPA Repository",
+    sections:[
+      {h:"1. nullが引き起こす問題",p:"Javaでは、値が存在しないことをnullで表すことがあります。nullに対してメソッドを呼ぶとNullPointerExceptionが発生します。Optionalは、値が存在する場合と存在しない場合を明示的に表す入れ物です。",code:"String name = null;\n// name.length(); // NullPointerException"},
+      {h:"2. Optionalの基本",p:"Optional.of(value)はnullではない値を包みます。Optional.ofNullable(value)はnullの可能性がある値を包みます。値がない場合はOptional.empty()を使います。",code:"Optional<String> name = Optional.ofNullable(findName());\n\nif (name.isPresent()) {\n    System.out.println(name.get());\n}"},
+      {h:"3. orElseとorElseGetの違い",p:"どちらも値が存在しない場合の代替値を指定します。ただしorElseの引数はOptionalに値があっても先に評価されます。orElseGetは値がない場合にだけSupplierが実行されます。重い処理やDBアクセスを代替処理に置く場合は違いが重要です。",code:"String a = optional.orElse(createDefault());\nString b = optional.orElseGet(() -> createDefault());"},
+      {h:"4. mapで値を変換する",p:"mapはOptional内に値があれば、その値を別の値へ変換し、Optionalとして返します。値がなければ変換処理は実行されず、空のOptionalのままです。",code:"Optional<String> upper = Optional.of("java")\n    .map(String::toUpperCase);"},
+      {h:"5. flatMapでOptionalの入れ子を防ぐ",p:"変換先のメソッド自体がOptionalを返す場合、mapを使うとOptional<Optional<T>>になります。flatMapは入れ子を一段平らにしてOptional<T>として扱えます。",code:"Optional<User> user = findUser(id);\nOptional<String> email = user\n    .flatMap(User::getEmailOptional);"},
+      {h:"6. Spring Repositoryでの利用",p:"Spring Data JPAのfindByIdは、対象が見つからない可能性をOptional<T>で表します。見つからない場合の扱いを呼び出し側で明確にできます。",code:"public UserDto getUser(Long id) {\n    User user = userRepository.findById(id)\n        .orElseThrow(() -> new UserNotFoundException(id));\n    return UserDto.from(user);\n}"},
+      {h:"7. よくある勘違い・注意点",p:"Optionalはnullを完全になくす魔法ではありません。Optional自体をnullにしないこと、フィールドやDTOのプロパティにむやみに使わず、主に戻り値で使うことが基本です。get()を無条件に呼ぶと値がない場合に例外になるため、orElse・orElseGet・orElseThrowなどで意図を表します。"}
+    ],
+    quiz:{question:"Optionalに値がある場合、代替値を作る処理を実行せずに済むのはどちら？",choices:["orElse(createDefault())","orElseGet(() -> createDefault())","get()"],answer:"orElseGet(() -> createDefault())",explanation:"orElseの引数は呼び出し前に評価されます。orElseGetは値がない場合だけSupplierを実行します。"},
+    takeaway:"Optionalは値の有無を型で表現する。戻り値のnull判定を明確にし、orElseとorElseGetの評価タイミング、mapとflatMapの違いを理解して使う。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
