@@ -266,6 +266,23 @@ const lessons = [
     quiz:{question:"Optionalに値がある場合、代替値を作る処理を実行せずに済むのはどちら？",choices:["orElse(createDefault())","orElseGet(() -> createDefault())","get()"],answer:"orElseGet(() -> createDefault())",explanation:"orElseの引数は呼び出し前に評価されます。orElseGetは値がない場合だけSupplierを実行します。"},
     takeaway:"Optionalは値の有無を型で表現する。戻り値のnull判定を明確にし、orElseとorElseGetの評価タイミング、mapとflatMapの違いを理解して使う。"
   }
+  ,{
+    day:"DAY 19", title:"ラムダ式と関数型インターフェース", category:"Java応用", time:"15分",
+    summary:"Predicate・Function・Consumer・Supplierの役割と、ラムダ式が動く仕組みを理解する。SpringやStreamでの利用場面も解説。",
+    keywords:"ラムダ式 関数型インターフェース FunctionalInterface Predicate Function Consumer Supplier メソッド参照 Stream Spring",
+    sections:[
+      {h:"学習履歴：2026年12月16日",p:"DAY 19。前回のOptional・Streamの学習を踏まえ、処理を値として渡すラムダ式と、その受け皿になる関数型インターフェースを学びます。"},
+      {h:"1. ラムダ式は何をしている？",p:"ラムダ式は、処理を短い形で表すJavaの構文です。たとえば name -> name.length() は、Stringを受け取り、その長さを返す処理を表します。処理を変数に代入したり、メソッドの引数として渡したりできます。",code:"Function<String, Integer> length = name -> name.length();\nint result = length.apply(\"Java\"); // 4"},
+      {h:"2. 関数型インターフェースが受け皿になる",p:"関数型インターフェースは、抽象メソッドを1つだけ持つインターフェースです。ラムダ式は、その1つのメソッドの実装として扱われます。@FunctionalInterfaceを付けると、誤って抽象メソッドを増やした場合にコンパイル時に検出できます。",code:"@FunctionalInterface\ninterface Greeting {\n    void say(String name);\n}\n\nGreeting greeting = name -> System.out.println(\"Hello \" + name);\ngreeting.say(\"Taro\");"},
+      {h:"3. よく使う4つの標準インターフェース",p:"Predicate<T>はTを受け取りbooleanを返す条件判定、Function<T,R>はTをRに変換、Consumer<T>はTを受け取って処理し戻り値を返さない、Supplier<T>は引数なしでTを供給します。名前と入出力をセットで覚えると読みやすくなります。",code:"Predicate<String> notEmpty = s -> !s.isEmpty();\nFunction<String, Integer> length = String::length;\nConsumer<String> logger = s -> System.out.println(s);\nSupplier<String> defaultName = () -> \"Guest\";\n\nboolean valid = notEmpty.test(\"Java\");\nInteger size = length.apply(\"Java\");\nlogger.accept(\"処理開始\");\nString name = defaultName.get();"},
+      {h:"4. Streamでどう使われる？",p:"StreamのfilterはPredicate、mapはFunction、forEachはConsumerを受け取ります。つまり、Streamのラムダ式は、これらの関数型インターフェースの実装をその場で渡していると考えられます。",code:"List<String> names = List.of(\"田中\", \"佐藤\", \"鈴木\");\nList<Integer> lengths = names.stream()\n    .filter(name -> name.startsWith(\"田\"))\n    .map(String::length)\n    .toList();"},
+      {h:"5. メソッド参照との関係",p:"既存メソッドをそのまま呼び出すだけなら、ラムダ式をメソッド参照に置き換えられる場合があります。String::lengthは name -> name.length() と同じ目的です。複雑な処理を無理にメソッド参照にせず、読みやすい方を選びます。",code:"names.stream()\n    .map(name -> name.toUpperCase())\n    .toList();\n\n// 同じ処理をメソッド参照で表現\nnames.stream()\n    .map(String::toUpperCase)\n    .toList();"},
+      {h:"6. 実務：処理を引数として渡す",p:"Serviceの共通処理に条件や変換方法を渡したいとき、PredicateやFunctionを引数にできます。またSupplierは、Optional.orElseGetのように必要になったときだけ値を作る処理で利用されます。Spring自体でもコールバックや設定処理など、処理を渡す設計に出会います。",code:"public List<User> findMatching(\n        List<User> users, Predicate<User> condition) {\n    return users.stream()\n        .filter(condition)\n        .toList();\n}\n\nList<User> adults = findMatching(users,\n    user -> user.getAge() >= 20);"},
+      {h:"7. よくある勘違い・注意点",p:"ラムダ式は別スレッドで実行される仕組みではありません。渡された場所がいつ・どのスレッドで呼び出すかによって実行タイミングが決まります。また、外側のローカル変数を参照する場合、その変数はfinalまたは実質的finalである必要があります。ラムダ内で共有オブジェクトを変更すると、並行処理や副作用の問題につながることがあります。"},
+      {h:"8. 理解確認ミニ問題",p:"問題：文字列を受け取り、文字数（Integer）に変換する処理に適した関数型インターフェースはどれでしょう？ A：Predicate<String> / B：Function<String, Integer> / C：Consumer<String>。正解はBです。Function<T,R>は入力Tを出力Rへ変換する役割です。"}
+    ],
+    takeaway:"ラムダ式は処理を簡潔に渡す構文。Predicateは判定、Functionは変換、Consumerは処理、Supplierは値の供給。Streamのfilter・map・forEachやOptionalのorElseGetの理解につながる。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
