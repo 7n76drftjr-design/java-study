@@ -282,6 +282,24 @@ const lessons = [
       {h:"8. 理解確認ミニ問題",p:"問題：文字列を受け取り、文字数（Integer）に変換する処理に適した関数型インターフェースはどれでしょう？ A：Predicate<String> / B：Function<String, Integer> / C：Consumer<String>。正解はBです。Function<T,R>は入力Tを出力Rへ変換する役割です。"}
     ],
     takeaway:"ラムダ式は処理を簡潔に渡す構文。Predicateは判定、Functionは変換、Consumerは処理、Supplierは値の供給。Streamのfilter・map・forEachやOptionalのorElseGetの理解につながる。"
+  },
+
+  {
+    day:"DAY 20", title:"Stream APIのCollectors：groupingBy・toMap・joining", category:"Java応用", time:"15分",
+    summary:"Streamの結果を集計・グループ化・Map化するCollectorsを学ぶ。申込データの集計やAPIレスポンス加工に応用する。",
+    keywords:"Stream Collectors collect groupingBy toMap joining counting summingInt averagingInt partitioningBy Java API 集計 グループ化",
+    sections:[
+      {h:"学習履歴：2026年12月17日",p:"DAY 20。前回までのStream・ラムダ式の学習を踏まえ、Streamの処理結果をList以外の形にまとめるCollectorsを学びます。"},
+      {h:"1. collect()は何をする？",p:"filterやmapで加工したStreamの要素を、List・Map・集計値などの結果にまとめる終端操作です。collect(Collectors...)の形で、どのようにまとめるかを指定します。",code:"List<String> names = users.stream()\n    .map(User::getName)\n    .collect(Collectors.toList());"},
+      {h:"2. groupingBy：項目ごとにグループ化",p:"groupingByは、指定した分類キーごとに要素をまとめます。戻り値は通常Map<K, List<T>>です。申込状態ごとに申込一覧を分ける、といった処理に使えます。",code:"Map<Status, List<Application>> byStatus = applications.stream()\n    .collect(Collectors.groupingBy(Application::getStatus));"},
+      {h:"3. counting・summingInt：グループごとに集計",p:"groupingByの第2引数に下流Collectorを指定すると、グループ内の件数や合計を直接集計できます。",code:"Map<Status, Long> counts = applications.stream()\n    .collect(Collectors.groupingBy(\n        Application::getStatus, Collectors.counting()));\n\nMap<Status, Integer> totals = applications.stream()\n    .collect(Collectors.groupingBy(\n        Application::getStatus,\n        Collectors.summingInt(Application::getAmount)));"},
+      {h:"4. toMap：キーと値のMapを作る",p:"toMapは各要素からMapのキーと値を作ります。ただし同じキーが複数あると、重複キーの例外が発生します。重複時の扱いを第3引数のマージ関数で指定できます。",code:"Map<Long, Application> byId = applications.stream()\n    .collect(Collectors.toMap(\n        Application::getId,\n        Function.identity(),\n        (oldValue, newValue) -> newValue));"},
+      {h:"5. joining：文字列を連結する",p:"joiningは文字列要素を区切り文字付きで連結します。ログ出力やCSV形式の簡易生成などに使えます。ただし利用者入力を含むCSVでは、適切なエスケープ処理が別途必要です。",code:"String namesText = users.stream()\n    .map(User::getName)\n    .collect(Collectors.joining(", "));"},
+      {h:"6. 実務：API用の集計データを作る",p:"申込一覧から状態別件数を作り、管理画面向けのレスポンスに渡せます。データ量が多い場合やDBで集計できる場合は、全件をJavaへ読み込む前にSQL側で集計する方が効率的なことがあります。"},
+      {h:"7. よくある勘違い・注意点",p:"toMapは重複キーの扱いを決めないと例外になります。groupingByはキーごとにListを作るため、件数だけ欲しいならcountingを組み合わせます。またCollectors.toList()の結果の変更可否を前提にしないでください。変更可能性が必要ならArrayListへコピーするなど、明示的に扱います。"},
+      {h:"8. 理解確認ミニ問題",p:"問題：申込一覧をステータスごとに分類し、各ステータスに属する申込のListを作るCollectorsは？ A：joining() / B：groupingBy(Application::getStatus) / C：counting()。正解はBです。groupingByは分類キーごとに要素をまとめます。"}
+    ],
+    takeaway:"collectはStreamの結果をまとめる終端操作。groupingByは分類、counting・summingIntは集計、toMapはMap化、joiningは文字列連結に使う。toMapの重複キーと大量データの集計場所に注意する。"
   }
 ];
 
