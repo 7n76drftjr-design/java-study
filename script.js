@@ -301,6 +301,25 @@ const lessons = [
     ],
     takeaway:"collectはStreamの結果をまとめる終端操作。groupingByは分類、counting・summingIntは集計、toMapはMap化、joiningは文字列連結に使う。toMapの重複キーと大量データの集計場所に注意する。"
   }
+
+  ,{
+    day:"DAY 21", title:"CompletableFuture：非同期処理を組み立てる", category:"Java応用", time:"15分",
+    summary:"CompletableFutureで時間のかかる処理を非同期実行し、結果の変換・連結・例外処理を行う。Web APIでの外部サービス呼び出しにも応用する。",
+    keywords:"CompletableFuture Future 非同期処理 thenApply thenCompose thenCombine exceptionally ExecutorService Spring Web API 並行処理",
+    sections:[
+      {h:"学習履歴：2026年12月18日",p:"DAY 21。スレッドとExecutorServiceの基礎を踏まえ、非同期処理の結果を後続処理へつなぐCompletableFutureを学びます。"},
+      {h:"1. 非同期処理とは",p:"通常のメソッド呼び出しでは、呼び出した処理が終わるまで次の行へ進みません。非同期処理では、時間のかかる仕事を別の実行スレッドへ渡し、呼び出し元は完了を待たずに別の処理を進められます。ただし、非同期にしただけで処理全体が必ず速くなるわけではありません。",code:"CompletableFuture<String> future =\n    CompletableFuture.supplyAsync(() -> callExternalApi());"},
+      {h:"2. FutureとCompletableFuture",p:"Futureは非同期処理の結果を後から取得する仕組みです。get()で結果を取得できますが、完了していなければ呼び出し元が待たされます。CompletableFutureは結果ができた後の処理を登録でき、非同期処理をつなげやすくしています。"},
+      {h:"3. thenApply：結果を変換する",p:"thenApplyは、前の処理が正常終了したとき、その結果を別の値へ変換します。mapに似た役割で、処理結果からDTOを作る場面で使えます。",code:"CompletableFuture<UserDto> dtoFuture =\n    CompletableFuture.supplyAsync(() -> userClient.fetchUser(1L))\n        .thenApply(user -> new UserDto(user.getId(), user.getName()));"},
+      {h:"4. thenCompose：非同期処理をつなぐ",p:"次の処理自体がCompletableFutureを返す場合はthenComposeを使います。thenApplyでつなぐとCompletableFuture<CompletableFuture<T>>のように入れ子になるところを、1段にまとめます。",code:"CompletableFuture<OrderDto> result =\n    findUserAsync(userId)\n        .thenCompose(user -> findOrderAsync(user.getId()));"},
+      {h:"5. thenCombine：独立した処理を組み合わせる",p:"互いに依存しない2つの非同期処理を並行して開始し、両方の結果がそろったら組み合わせます。ユーザー情報とポイント情報を別々のサービスから取得する場合などに使えます。",code:"var userFuture = fetchUserAsync(id);\nvar pointFuture = fetchPointsAsync(id);\nCompletableFuture<UserSummary> summary =\n    userFuture.thenCombine(pointFuture,\n        (user, points) -> new UserSummary(user, points));"},
+      {h:"6. 例外処理：exceptionally",p:"非同期処理で例外が発生すると、Futureは例外完了状態になります。exceptionallyで代替値を返すなど、失敗時の扱いを明示できます。業務上の失敗を成功扱いにしてよいかは慎重に判断します。",code:"CompletableFuture<String> result = callAsync()\n    .exceptionally(ex -> {\n        log.error(\"外部呼び出しに失敗\", ex);\n        return \"代替値\";\n    });"},
+      {h:"7. Web API・Springでの利用",p:"外部APIを複数呼び出す集約APIなどで、独立したI/O処理を並行実行する設計に使えます。Spring MVCではCompletableFutureを返す非同期Controllerの構成も可能です。ただし、HTTPクライアント、スレッドプール、タイムアウト、キャンセル、例外のHTTP変換まで設計する必要があります。"},
+      {h:"8. よくある勘違い・注意点",p:"supplyAsyncの既定実行先は通常ForkJoinPool.commonPoolで、Webアプリの処理に無条件で使うのは避けたい場合があります。I/O待ちが多い処理では専用Executorを検討します。また、join()やget()をすぐ呼ぶと呼び出し元が待つため、非同期の利点を失うことがあります。スレッド数、接続プール、相手APIの制限、タイムアウトも考慮してください。"},
+      {h:"9. 理解確認ミニ問題",p:"問題：CompletableFutureを返す非同期処理Aの完了後、その結果を使って非同期処理Bを開始し、Futureの入れ子にせずつなぐメソッドは？ A：thenApply / B：thenCompose / C：thenCombine。正解はBです。thenComposeは非同期処理を連結してFutureの入れ子を避けます。"}
+    ],
+    takeaway:"CompletableFutureは非同期処理の結果を後続処理へつなぐ仕組み。thenApplyは値の変換、thenComposeは非同期処理の連結、thenCombineは独立した結果の合成。Executor・タイムアウト・例外処理まで含めて設計する。"
+  }
 ];
 
 const list = document.getElementById("lesson-list");
