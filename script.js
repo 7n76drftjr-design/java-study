@@ -320,6 +320,27 @@ const lessons = [
     ],
     takeaway:"CompletableFutureは非同期処理の結果を後続処理へつなぐ仕組み。thenApplyは値の変換、thenComposeは非同期処理の連結、thenCombineは独立した結果の合成。Executor・タイムアウト・例外処理まで含めて設計する。"
   }
+
+  ,{
+    day:"DAY 22", title:"排他制御：synchronized・volatile・AtomicInteger", category:"Java応用", time:"15分",
+    date:"2026-12-19",
+    summary:"複数スレッドが同じデータを同時に扱うと起きる競合を理解し、synchronized・volatile・AtomicIntegerの役割とSpring Singleton Beanでの注意点を学ぶ。",
+    keywords:"マルチスレッド 排他制御 synchronized volatile AtomicInteger race condition データ競合 スレッドセーフ Spring Singleton Bean",
+    sections:[
+      {h:"学習履歴：2026年12月19日",p:"DAY 22。前回の非同期処理から一歩進み、複数スレッドが同じデータへ同時アクセスすると何が起きるかを学びます。"},
+      {h:"1. 同時実行で起きる問題：競合状態",p:"複数スレッドが同じ変数を読み書きすると、処理の順番によって結果が変わることがあります。例えばcount++は、値を読む・1を足す・書き戻すという複数の操作です。2つのスレッドが同じ値を読み取ってから書き戻すと、片方の更新が失われる可能性があります。これを競合状態（Race Condition）と呼びます。",code:"class Counter {\n    int count = 0;\n    void increment() { count++; } // 複数操作であり原子的ではない\n}"},
+      {h:"2. synchronized：同時に入れるスレッドを制限する",p:"synchronizedを付けたメソッドやブロックは、同じロックを取得したスレッドだけが同時に実行できます。あるスレッドがロックを保持している間、別スレッドはロックが解放されるまで待ちます。",code:"class Counter {\n    private int count = 0;\n    public synchronized void increment() { count++; }\n    public synchronized int getCount() { return count; }\n}"},
+      {h:"3. ロック範囲に注意",p:"インスタンスのsynchronizedメソッドは、そのインスタンス自身（this）をロックします。同じCounterインスタンスを共有していれば排他制御できますが、別々のCounterインスタンス同士は互いにブロックしません。static synchronizedはクラスに対応するClassオブジェクトをロックします。ロック範囲を広くしすぎると待ち時間が増えるため、必要な範囲だけを保護します。"},
+      {h:"4. volatile：値の見え方を保証する",p:"volatileは、あるスレッドが書き込んだ値を別スレッドが読み取る際の可視性を保証するために使います。停止フラグなどに役立ちます。ただしvolatileはcount++のような複数段階の処理を原子的にはしません。",code:"class Worker {\n    private volatile boolean running = true;\n    public void stop() { running = false; }\n    public void run() {\n        while (running) { /* 処理を続ける */ }\n    }\n}"},
+      {h:"5. AtomicInteger：カウンターを原子的に更新する",p:"単純な整数カウンターならAtomicIntegerが便利です。incrementAndGet()などの操作は原子的に実行されるため、複数スレッドから更新しても通常のcount++のような更新の取りこぼしを防げます。内部ではCAS（Compare-And-Set）などの仕組みが利用されます。",code:"AtomicInteger count = new AtomicInteger(0);\ncount.incrementAndGet();\nint current = count.get();"},
+      {h:"6. Spring Singleton Beanでの実務上の注意",p:"SpringのServiceはデフォルトでSingletonとして共有されます。複数のHTTPリクエストが同じServiceインスタンスを同時に呼び出すため、リクエストごとの申込情報やユーザーIDをインスタンスフィールドに保存すると、別リクエストの値が混ざる危険があります。基本はローカル変数やメソッド引数で扱い、共有状態が本当に必要な場合だけ適切な排他制御を設計します。",code:"@Service\npublic class ApplicationService {\n    public Result register(Request request) {\n        int amount = request.getAmount(); // ローカル変数\n        return process(amount);\n    }\n}"},
+      {h:"7. よくある勘違い・注意点",p:"synchronizedは同じロックを共有する範囲にしか効きません。volatileは可視性のための仕組みで、複合操作の原子性を保証しません。AtomicIntegerは単一の数値操作には便利ですが、複数フィールドをまとめて整合させる用途には不十分です。複数ロックを異なる順番で取得するとデッドロックの原因にもなります。"},
+      {h:"8. 理解確認ミニ問題",p:"問題：別スレッドから停止フラグを書き換え、実行中スレッドに変更を見せたい。単純なbooleanフラグに付ける候補は？ A：volatile / B：StringBuilder / C：transient。正解はAです。volatileは可視性を保証しますが、カウンターの加算にはAtomicIntegerやsynchronizedなどを使います。"}
+    ],
+    quiz:{question:"複数スレッドからcount++を安全に実行したい。単純なカウンター用途に適したものは？",choices:["volatile int","AtomicInteger","String"],answer:"AtomicInteger",explanation:"AtomicIntegerのincrementAndGet()は原子的に更新できます。volatileだけではcount++全体は保護されません。"},
+    takeaway:"synchronizedはロックによる排他制御、volatileは値の可視性、AtomicIntegerは単一変数の原子的更新を担う。Spring Singleton Beanでは共有フィールドを安易に持たず、共有状態を最小化する。"
+  }
+
 ];
 
 const list = document.getElementById("lesson-list");
