@@ -341,6 +341,27 @@ const lessons = [
     takeaway:"synchronizedはロックによる排他制御、volatileは値の可視性、AtomicIntegerは単一変数の原子的更新を担う。Spring Singleton Beanでは共有フィールドを安易に持たず、共有状態を最小化する。"
   }
 
+
+  ,{
+    day:"DAY 23", title:"ExecutorServiceとスレッドプール", category:"Java応用", time:"15分",
+    date:"2026-12-23",
+    summary:"スレッドを毎回作るのではなく再利用する仕組みを理解し、ExecutorService・submit・Future・shutdownをWeb APIの処理と結びつけて学ぶ。",
+    keywords:"ExecutorService スレッドプール ThreadPoolExecutor submit Future shutdown awaitTermination マルチスレッド Spring Web API",
+    sections:[
+      {h:"学習履歴：2026年12月23日",p:"DAY 23。前回の排他制御に続き、複数の仕事をどのスレッドに実行させるかを管理する方法を学びます。"},
+      {h:"1. なぜスレッドを管理するのか",p:"処理のたびにnew Thread()でスレッドを作ると、生成・破棄のコストがかかり、同時実行数が増えたときにOSやメモリへ負荷がかかります。スレッドプールは、あらかじめ用意したスレッドを複数のタスクで再利用する仕組みです。"},
+      {h:"2. ExecutorServiceとは",p:"ExecutorServiceはタスクの投入、実行、終了を管理するインターフェースです。呼び出し側は「どのスレッドで動かすか」を直接管理せず、実行したい処理を渡します。",code:"ExecutorService executor = Executors.newFixedThreadPool(4);\n\nexecutor.execute(() -> {\n    System.out.println(\"バックグラウンド処理\");\n});\n\nexecutor.shutdown();"},
+      {h:"3. submit()とFuture",p:"submit()はタスクを投入し、結果や完了状態を表すFutureを返します。get()を呼ぶと結果が返るまで待機します。すぐget()すると呼び出し元が待つため、複数タスクを先に投入してから結果を回収します。",code:"Future<String> future = executor.submit(() -> {\n    return callExternalApi();\n});\n\n// 必要なタイミングで結果を取得（未完了なら待つ）\nString result = future.get();"},
+      {h:"4. スレッドプールの大きさ",p:"スレッド数を大きくすれば常に速くなるわけではありません。CPU計算中心の処理と、DB・HTTPなどのI/O待ちが多い処理では適切な設計が異なります。キューが無制限だとタスクがたまり続ける可能性もあるため、最大スレッド数・キュー容量・拒否ポリシーを検討します。"},
+      {h:"5. 終了処理：shutdown",p:"shutdown()は新しいタスクの受付を止め、投入済みタスクの実行を続けます。shutdownNow()は実行中タスクへの割り込みを試みますが、必ず即時停止できるわけではありません。アプリケーション終了時にExecutorを適切に閉じる設計が必要です。",code:"executor.shutdown();\nif (!executor.awaitTermination(10, TimeUnit.SECONDS)) {\n    executor.shutdownNow();\n}"},
+      {h:"6. Webアプリ・Springでの利用",p:"APIリクエストの後に時間のかかる帳票生成や通知処理を実行する場合、専用Executorへタスクを渡す設計が考えられます。SpringではThreadPoolTaskExecutorをBeanとして構成し、@Asyncなどから利用できます。ただし、HTTPレスポンス後に実行する処理は失敗時の再実行・監視・永続化も考慮し、重要な業務処理なら単なるメモリ上のタスク投入だけに依存しないようにします。"},
+      {h:"7. よくある勘違い・注意点",p:"スレッドプールはタスク数を無制限に処理できる仕組みではありません。Future.get()にはタイムアウト付きのget(timeout, unit)もあります。タスク内の例外はFuture.get()時にExecutionExceptionとして通知されることがあります。また、Executorをstaticで共有する場合も、終了管理と容量設計が必要です。"},
+      {h:"8. 理解確認ミニ問題",p:"問題：submit()で投入した処理の結果を後から取得するために返されるものは？ A：Optional / B：Future / C：Stream。正解はBです。Futureは非同期タスクの結果や完了状態を表します。"}
+    ],
+    quiz:{question:"ExecutorService.submit()が返す、タスクの結果や完了状態を扱うものは？",choices:["Optional","Future","Stream"],answer:"Future",explanation:"Futureは非同期に実行されたタスクの完了状態を確認したり、結果を取得したりするためのインターフェースです。"},
+    takeaway:"ExecutorServiceはタスクの実行を管理し、スレッドプールはスレッドを再利用する。スレッド数・キュー容量・タイムアウト・終了処理まで設計して初めて安全に運用できる。"
+  }
+
 ];
 
 const list = document.getElementById("lesson-list");
