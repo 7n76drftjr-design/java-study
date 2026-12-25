@@ -400,7 +400,55 @@ const lessons = [
     quiz:{question:"JVMがJITコンパイルを行う主な狙いは？",choices:["すべてのクラスを削除する","頻繁に実行される処理を機械語へ最適化して高速化する","DB接続を自動生成する"],answer:"頻繁に実行される処理を機械語へ最適化して高速化する",explanation:"JVMは実行中の情報を集め、ホットスポットとなった処理をネイティブコードへコンパイルして実行性能を高めます。"},
     takeaway:"JITは実行時にホットスポットを見つけて機械語へ最適化する仕組み。階層化コンパイルは起動時の応答性と長時間実行時の性能を両立させる。性能調査ではウォームアップを考慮し、必ず測定してから改善する。"
   }
-
+,
+  {
+  "day": "DAY 26",
+  "title": "クラスパス・JAR・Maven依存関係の仕組み",
+  "category": "Java応用",
+  "time": "15分",
+  "summary": "コンパイル時と実行時の依存関係を区別し、ClassNotFoundExceptionやNoSuchMethodErrorの原因を切り分ける。",
+  "keywords": "2026-12-26 ClassLoader classpath クラスパス JAR WAR Maven dependency scope Payara Spring ClassNotFoundException NoClassDefFoundError NoSuchMethodError",
+  "sections": [
+    {
+      "h": "学習履歴：2026年12月26日",
+      "p": "DAY 26。JVMの知識を依存ライブラリの配置と実行時の障害調査につなげます。"
+    },
+    {
+      "h": "1. クラスパスとは",
+      "p": "Classpath（クラスパス）はクラスを探す場所の一覧です。JAR（Java Archive、ジャバアーカイブ）はクラスやリソースをまとめたZIP形式のファイルです。クラスローダーは指定された場所から必要なクラスを探します。",
+      "code": "java -cp \"target/classes:lib/*\" com.example.Main\n# Windowsでは区切り文字を ; にする"
+    },
+    {
+      "h": "2. Mavenの役割",
+      "p": "Dependency（ディペンデンシー）は依存関係。Mavenはpom.xmlに記述されたライブラリと推移的依存関係を解決します。コンパイルに成功しても、実行環境に必要なJARがなければ動作しません。",
+      "code": "<dependency>\n  <groupId>com.fasterxml.jackson.core</groupId>\n  <artifactId>jackson-databind</artifactId>\n  <version>${jackson.version}</version>\n</dependency>"
+    },
+    {
+      "h": "3. scopeの違い",
+      "p": "Scope（スコープ）は適用範囲。compileは通常のコンパイル・実行用、providedは実行環境が提供する前提、runtimeは実行時用、testはテスト用です。providedのライブラリは通常WARのWEB-INF/libに含まれません。"
+    },
+    {
+      "h": "4. 実務：PayaraとSpring Boot",
+      "p": "WAR（Web Application Archive）はWebアプリの配布形式。PayaraではWEB-INF/classesとWEB-INF/libに加え、サーバー側のクラスローダーも関係します。Spring Bootの実行可能JARでは通常BOOT-INF/classesとBOOT-INF/libを専用ローダーが扱います。単純なJARは依存JARを自動的に内包しません。",
+      "code": "jar tf target/app.war\nmvn dependency:tree\nmvn dependency:tree -Dincludes=com.fasterxml.jackson.core:jackson-databind"
+    },
+    {
+      "h": "5. エラーの切り分け",
+      "p": "ClassNotFoundExceptionは明示的なクラス読み込みで見つからない場合。NoClassDefFoundErrorは実行時に必要なクラス定義を利用できない場合や初期化失敗後など。NoSuchMethodErrorは実行時のクラスに期待したメソッドが存在しない場合で、バージョン不整合が典型です。",
+      "code": "Class.forName(\"com.example.Missing\");\n// クラスが見つからなければClassNotFoundException"
+    },
+    {
+      "h": "6. 実行時の読み込み元を確認",
+      "p": "Java 9以降のHotSpotではクラス読み込みログを確認できます。Mavenの依存ツリーだけでなく、実際にデプロイされた成果物とサーバー側のライブラリを確認します。ログ量には注意してください。",
+      "code": "java -Xlog:class+load=info -jar app.jar"
+    },
+    {
+      "h": "7. 注意点と理解確認",
+      "p": "Mavenで取得したJARが必ず実行時に使われるわけではありません。同名クラスでも定義したクラスローダーが異なれば別の型です。問題：コンパイル成功後、実行時にNoSuchMethodErrorが出たら何を確認する？ 答え：実際に読み込まれたライブラリのバージョンと依存関係の競合。"
+    }
+  ],
+  "takeaway": "Mavenは依存関係を解決し、クラスローダーは実行時にクラスを読み込む。依存ツリー、配布物、実行時の読み込み元を分けて調査する。"
+}
 ];
 
 const list = document.getElementById("lesson-list");
