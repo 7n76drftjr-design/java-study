@@ -448,6 +448,57 @@ const lessons = [
     }
   ],
   "takeaway": "Mavenは依存関係を解決し、クラスローダーは実行時にクラスを読み込む。依存ツリー、配布物、実行時の読み込み元を分けて調査する。"
+},
+{
+  "day": "DAY 27",
+  "title": "Beanのライフサイクルとスコープ",
+  "category": "実務・Spring",
+  "time": "15分",
+  "summary": "Beanの生成・共有・破棄の仕組みをSpringとJakarta CDIで学ぶ。",
+  "keywords": "2026-12-28 Bean Scope Lifecycle Singleton Prototype RequestScoped SessionScoped ApplicationScoped PostConstruct PreDestroy Payara Spring",
+  "sections": [
+    {
+      "h": "学習履歴",
+      "p": "2026年12月28日。DIの応用としてBeanの生存期間と共有範囲を学ぶ。"
+    },
+    {
+      "h": "1. 基本用語",
+      "p": "Scope（スコープ）は範囲、Lifecycle（ライフサイクル）は生成から破棄までの流れ。Singleton（シングルトン）は単一のもの、Prototype（プロトタイプ）は原型。"
+    },
+    {
+      "h": "2. Springのスコープ",
+      "p": "singletonはBean定義ごと・コンテナごとに原則1個。prototypeはコンテナから取得するたびに新規生成。Web対応コンテキストのrequestはHTTPリクエストごと、sessionはHTTPセッションごと。"
+    },
+    {
+      "h": "3. ライフサイクル",
+      "p": "一般的には生成、依存性注入、初期化、利用、破棄の順。通常のsingletonは起動時に生成されることが多いが遅延初期化もある。prototypeの破棄コールバックはSpringが自動管理しない。",
+      "code": "@Component\nclass ExampleBean {\n    @PostConstruct\n    void init() { System.out.println(\"init\"); }\n    @PreDestroy\n    void close() { System.out.println(\"close\"); }\n}"
+    },
+    {
+      "h": "4. Web APIの共有状態",
+      "p": "Singleton Serviceに申込IDなどをフィールドとして保存すると並行リクエストで上書きされる危険がある。引数やローカル変数を使う。共有オブジェクト自体の安全性は別途必要。",
+      "code": "@Service\nclass ApplicationService {\n    public void register(String applicationId) {\n        // 引数を使って登録処理を行う\n    }\n}"
+    },
+    {
+      "h": "5. PayaraとJakarta CDI",
+      "p": "@ApplicationScopedはアプリケーション、@RequestScopedはリクエスト、@SessionScopedはセッションに対応する。@Dependentは注入先などのライフサイクルに従う疑似スコープで、Springのprototypeとは異なる。通常スコープではクライアントプロキシが利用される。",
+      "code": "@RequestScoped\npublic class RequestContext {\n    private String applicationId;\n    public void setApplicationId(String id) {\n        this.applicationId = id;\n    }\n}"
+    },
+    {
+      "h": "6. 異なるスコープの注入",
+      "p": "Springのsingletonにprototypeを直接注入すると通常は生成時の1個を保持する。毎回取得したい場合はObjectProviderなどを利用する。requestスコープを長寿命Beanから利用する場合はスコープ付きプロキシなどを利用する。",
+      "code": "@Service\nclass JobService {\n    private final ObjectProvider<Job> jobs;\n    JobService(ObjectProvider<Job> jobs) {\n        this.jobs = jobs;\n    }\n    void run() { jobs.getObject().execute(); }\n}\n// Jobはprototypeとして登録する"
+    },
+    {
+      "h": "7. Kubernetesでの注意",
+      "p": "Podごとに通常は別のJVMとコンテナが存在する。singletonのフィールドはPod間で共有されない。共有状態はDBやRedisなどを検討する。強制終了時は破棄コールバックが実行されない場合もある。"
+    },
+    {
+      "h": "8. 理解確認",
+      "p": "問題：singletonにprototypeを直接注入すると呼び出しごとに新しいBeanになるか？ 答え：ならない。ObjectProviderなどで必要時に取得する。問題：singletonならスレッドセーフか？ 答え：保証されない。"
+    }
+  ],
+  "takeaway": "スコープは共有範囲、ライフサイクルは生成から破棄まで。Serviceには原則としてリクエスト固有の可変状態を持たせない。"
 }
 ];
 
