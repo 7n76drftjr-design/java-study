@@ -499,6 +499,65 @@ const lessons = [
     }
   ],
   "takeaway": "スコープは共有範囲、ライフサイクルは生成から破棄まで。Serviceには原則としてリクエスト固有の可変状態を持たせない。"
+},
+{
+  "day": "DAY 28",
+  "title": "AOPとプロキシ：@Transactionalが動く仕組み",
+  "category": "実務・Spring",
+  "time": "15分",
+  "summary": "メソッド呼び出しを仲介するプロキシと、トランザクションやログを共通化するAOPを理解する。",
+  "keywords": "AOP Aspect Proxy プロキシ Advice Pointcut Transactional self invocation CDI Payara 2026-12-29",
+  "sections": [
+    {
+      "h": "学習履歴：2026年12月29日",
+      "p": "DAY 28。Beanのスコープに続き、コンテナが管理するオブジェクトへの呼び出しに共通処理を追加する仕組みを学びます。"
+    },
+    {
+      "h": "1. AOPとは",
+      "p": "Aspect-Oriented Programming（アスペクト・オリエンテッド・プログラミング）はアスペクト指向プログラミング。Aspectは側面、Proxy（プロキシ）は代理という意味です。ログ、認可、トランザクションなど複数の業務処理に共通する横断的関心事を分離します。"
+    },
+    {
+      "h": "2. 代理オブジェクトを自作する",
+      "p": "呼び出し元が代理を経由すると、本体の前後に処理を追加できます。以下は仕組みを説明する手動のラッパーです。",
+      "code": "interface Task { void run(); }\nclass LoggingTask implements Task {\n    private final Task target;\n    LoggingTask(Task target) { this.target = target; }\n    public void run() {\n        System.out.println(\"start\");\n        try { target.run(); }\n        finally { System.out.println(\"end\"); }\n    }\n}\n// メソッド内で実行\nTask task = new LoggingTask(() -> System.out.println(\"work\"));\ntask.run();"
+    },
+    {
+      "h": "3. Spring AOPの用語",
+      "p": "Advice（アドバイス）は追加する処理、Pointcut（ポイントカット）は適用対象の選択条件、Join Point（ジョインポイント）は処理を挿入できる実行箇所、Aspectはそれらをまとめたものです。Spring AOPのJoin Pointはメソッド実行です。"
+    },
+    {
+      "h": "4. @Transactionalの仕組み",
+      "p": "トランザクション管理が有効なSpringでは、対象Beanへの呼び出しをプロキシが仲介します。必要に応じてトランザクションを開始し、業務処理の結果に応じてコミットまたはロールバックします。通常の既定設定ではRuntimeExceptionやErrorがロールバック対象で、チェック例外は設定により対象にできます。",
+      "code": "@Service\nclass RegistrationService {\n    private final ApplicationRepository repository;\n    RegistrationService(ApplicationRepository repository) {\n        this.repository = repository;\n    }\n    @Transactional\n    public void register(Application application) {\n        repository.save(application);\n        throw new IllegalStateException(\"登録失敗\");\n    }\n}"
+    },
+    {
+      "h": "5. 自己呼び出しの落とし穴",
+      "p": "Springの通常のプロキシ方式では、同一オブジェクト内のthisによる呼び出しは代理を通りません。外側にトランザクションがなければ、内側のアノテーションだけでは開始されません。外側に既存のトランザクションがあれば、その処理は継続し得ます。",
+      "code": "@Service\nclass RegistrationService {\n    public void execute() {\n        this.save(); // プロキシを経由しない\n    }\n    @Transactional\n    public void save() { /* DB更新 */ }\n}"
+    },
+    {
+      "h": "6. 改善方法と実務",
+      "p": "トランザクション境界を別の管理対象Beanへ分離し、注入した参照から呼び出します。申込情報と履歴のDB登録を同じトランザクションで扱う場合に役立ちます。ただし外部HTTP APIやメール送信はDBロールバックで取り消せません。",
+      "code": "@Service\nclass RegistrationService {\n    private final RegistrationWriter writer;\n    RegistrationService(RegistrationWriter writer) {\n        this.writer = writer;\n    }\n    public void execute() { writer.save(); }\n}\n@Service\nclass RegistrationWriter {\n    @Transactional\n    public void save() { /* DB更新 */ }\n}"
+    },
+    {
+      "h": "7. プロキシの種類とPayara",
+      "p": "JDK Dynamic Proxyはインターフェースを利用し、CGLIBはサブクラスを生成します。後者ではfinalクラスやfinalメソッド、privateメソッドに制約があります。Jakarta EEのPayaraでもCDI Interceptorやjakarta.transaction.Transactionalが共通処理を担いますが、Springのプロキシ規則をそのまま適用せず、仕様と実行環境を確認します。"
+    },
+    {
+      "h": "8. テストと注意点",
+      "p": "newで作ったServiceの単体テストでは通常Springのトランザクション処理は働きません。ロールバックを検証するにはコンテナと実際のDBを利用する統合テストが必要です。テスト自体の自動ロールバックで不具合を隠さないようにします。"
+    },
+    {
+      "h": "9. 理解確認",
+      "p": "問題：同じクラスのthis.save()に付いた@Transactionalは通常のSpringプロキシで適用されるか？ 答え：その呼び出しでは適用されません。問題：外部APIの成功もDBロールバックで取り消せるか？ 答え：通常は取り消せません。"
+    },
+    {
+      "h": "参考資料",
+      "p": "Spring Framework公式：Proxying Mechanisms — https://docs.spring.io/spring-framework/reference/core/aop/proxying.html"
+    }
+  ],
+  "takeaway": "AOPは共通処理を分離し、Springのプロキシは呼び出しを仲介する。アノテーションだけでなく、どの参照を通って呼び出されるかを意識する。"
 }
 ];
 
