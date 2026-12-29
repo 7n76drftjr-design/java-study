@@ -558,6 +558,69 @@ const lessons = [
     }
   ],
   "takeaway": "AOPは共通処理を分離し、Springのプロキシは呼び出しを仲介する。アノテーションだけでなく、どの参照を通って呼び出されるかを意識する。"
+},
+{
+  "day": "DAY 29",
+  "title": "トランザクションの伝播と分離レベル",
+  "category": "実務・Spring",
+  "time": "15分",
+  "summary": "REQUIREDとREQUIRES_NEWの違い、ACID、DBの分離レベルを申込APIの例で理解する。",
+  "keywords": "2026-12-30 Transaction Propagation Isolation ACID REQUIRED REQUIRES_NEW NESTED rollback JDBC Payara Spring ロック ダーティリード ファントムリード",
+  "sections": [
+    {
+      "h": "学習履歴",
+      "p": "2026年12月30日（DAY 29）"
+    },
+    {
+      "h": "1. トランザクションとACID",
+      "p": "Transaction（トランザクション）は取引・一連の処理。申込情報と履歴の登録を一つの単位として扱う。ACIDはAtomicity（原子性：全部成功か全部取消）、Consistency（整合性：制約を守る）、Isolation（分離性：並行処理の干渉を制御）、Durability（永続性：確定した結果を保持）の頭文字。業務上の整合性には適切な制約や実装も必要。",
+      "code": "connection.setAutoCommit(false);\ntry {\n    insertApplication(connection);\n    insertHistory(connection);\n    connection.commit();\n} catch (SQLException | RuntimeException e) {\n    connection.rollback();\n    throw e;\n} // JDBCの概念例。接続の解放は別途必要"
+    },
+    {
+      "h": "2. Propagation（プロパゲーション：伝播）",
+      "p": "既存のトランザクションがある状態で別のサービスを呼んだとき、同じ処理単位に参加するか、新しく開始するかを決める。Springの既定値REQUIREDは既存の処理単位に参加し、なければ開始する。REQUIRES_NEWは外側を一時停止し、独立した処理単位を開始する。",
+      "code": "// Springの別Beanをプロキシ経由で呼ぶ例\n@Transactional\npublic void register() {\n    applicationRepository.save();\n    auditService.recordAttempt();\n    throw new IllegalStateException(\"失敗\");\n}\n\n// AuditService側\n@Transactional(propagation = Propagation.REQUIRES_NEW)\npublic void recordAttempt() {\n    auditRepository.save();\n}"
+    },
+    {
+      "h": "3. ロールバック結果の違い",
+      "p": "上の例で監査処理が正常に確定した後に申込処理が失敗すると、REQUIRES_NEWでは監査記録が残る。REQUIREDなら同じトランザクションなので両方取り消される。独立した監査記録は未確定の申込行に外部キーで依存しない設計にする。内部のREQUIREDがrollback-onlyになった場合、外側で例外を捕捉しても確定できずUnexpectedRollbackExceptionになる場合がある。"
+    },
+    {
+      "h": "4. その他の伝播設定",
+      "p": "SUPPORTSは既存があれば参加、MANDATORYは既存が必須、NOT_SUPPORTEDは既存を一時停止して非トランザクション実行、NEVERは既存があればエラー。NESTEDは対応する管理方式でセーブポイントを使う部分ロールバックであり、独立コミットとは異なる。"
+    },
+    {
+      "h": "5. Isolation Level（アイソレーション・レベル：分離レベル）",
+      "p": "伝播はメソッド間の処理単位、分離レベルは同時実行する別トランザクション間の見え方を決める。Dirty Read（ダーティリード）は未確定値を読むこと。Non-repeatable Read（ノンリピータブルリード）は同じ行を再読込すると他の確定更新で値が変わること。Phantom Read（ファントムリード）は同じ条件の検索を繰り返すと対象行の集合が変わること。"
+    },
+    {
+      "h": "6. SQL標準の分離レベル",
+      "p": "READ_UNCOMMITTEDは3種類の現象を許容し得る。READ_COMMITTEDはダーティリードを防ぐ。REPEATABLE_READはさらに非反復読取を防ぐ。SERIALIZABLEは3種類とも防ぎ、直列実行と等価な結果を保証する。実際のDBは標準より強い保証を提供する場合があり、MVCCやロック、再試行の挙動も異なる。",
+      "code": "@Transactional(isolation = Isolation.READ_COMMITTED)\npublic void register() {\n    // DB操作\n}\n// DEFAULTはDB側の既定値を使う"
+    },
+    {
+      "h": "7. 実務：二重申込と同時更新",
+      "p": "2つのPodが同時に申込の存在確認を行い、どちらも未登録と判断することがある。SELECTしてからINSERTするだけでは二重登録を防げない。業務キーのUNIQUE制約、条件付きUPDATE、必要に応じた行ロックや楽観ロックを組み合わせる。Javaのsynchronizedだけでは別Podの処理を制御できない。"
+    },
+    {
+      "h": "8. Payara・Jakarta EEとの関係",
+      "p": "Jakarta Transactionsではjakarta.transaction.TransactionalとTxTypeを使う。Springと似た伝播設定があるが、Springのisolation属性はJakartaのアノテーションにはない。DBやデータソースの設定を確認する。",
+      "code": "@Transactional(Transactional.TxType.REQUIRES_NEW)\npublic void recordAttempt() {\n    // Jakarta EEの管理対象Beanで実行\n}"
+    },
+    {
+      "h": "9. 注意点",
+      "p": "REQUIRES_NEWは追加のDB接続を必要とする場合があり、接続プール枯渇やロック待ちに注意。外部HTTP通信を長いDBトランザクション内で行うと接続やロックの保持時間が延びる。DBロールバックでは外部APIの処理は取り消せない。既存トランザクションに参加すると内側の分離レベル指定は通常そのまま適用されない。"
+    },
+    {
+      "h": "10. 理解度チェック",
+      "p": "Q1: 外側の失敗でも監査記録を残す伝播設定は？ A: REQUIRES_NEW（内側が確定済みの場合）。Q2: 未コミット値を読む現象は？ A: Dirty Read。Q3: 別Podの二重登録をsynchronizedだけで防げるか？ A: 防げない。DB制約などが必要。"
+    },
+    {
+      "h": "参考資料",
+      "p": "Spring公式 Transaction Propagation: https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html"
+    }
+  ],
+  "takeaway": "伝播はトランザクションの境界、分離レベルは並行処理の見え方。DB制約・ロック・接続プールも含めて設計する。"
 }
 ];
 
